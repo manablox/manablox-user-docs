@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "catalog:",
-    "@manablox/docs-theme": "^0.50.0",
+    "@manablox/docs-theme": "^0.53.0",
     "astro": "catalog:",
     "astro-mermaid": "^2.1.0",
     "mermaid": "^11.17.2"
