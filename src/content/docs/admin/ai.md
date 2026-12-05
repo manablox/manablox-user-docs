@@ -53,7 +53,7 @@ The row now shows "On", and the badge at the top of the page counts it, for exam
 The key is stored encrypted. It is never shown again: the field stays empty on your next visit and only mentions the last four characters of the stored key. Leave it empty when you save other changes and the stored key is kept. **Remove** deletes the stored key; anything already generated stays where it is.
 
 :::caution
-If your developer ever changes the installation's secret (`AUTH_SECRET` in [the .env file](../your-project/environment.md)), stored AI keys can no longer be read. You then enter them again.
+If your developer ever changes the key the installation encrypts stored secrets with (`SECRETS_KEY` in [the .env file](../your-project/environment.md#secrets)), stored AI keys can no longer be read. You then enter them again.
 :::
 
 ### The house style
@@ -77,7 +77,7 @@ You can rename them, change the numbers, or add your own. **Back to the defaults
 
 ### Self-hosted models
 
-If you run a model yourself (with Ollama, LM Studio, vLLM, LocalAI or a similar tool), click **Add a model** under **Self-hosted models** in the AI section. You fill in a **Name**, a **Slug**, what the server **Speaks** (OpenAI-compatible or Ollama), its **Base URL**, and **What it can do** (**Write text**, **Draw pictures**, with the model name for each). **Test the connection** checks that the server answers and has the models you named.
+If you run a model yourself (with Ollama, LM Studio, vLLM, LocalAI or a similar tool), click **Add a model** under **Self-hosted models** in the AI section. You fill in a **Name**, a **Slug**, what the server **Speaks** (OpenAI-compatible or Ollama), its **Base URL** (starting with `http://` or `https://`), and **What it can do** (**Write text**, **Draw pictures**, with the model name for each). **Test the connection** checks that the server answers and has the models you named.
 
 This usually needs a developer. A model running on the same computer or in your own network is blocked until it is in the instance's allowed AI hosts. The developer adds its address to `AI_ALLOWED_HOSTS` in the project's `.env`, which `manablox.plugins.ts` hands to the AI plugin (for example `localhost:11434` for Ollama), and restarts the CMS; see [The .env file](../your-project/environment.md#ai-and-workflows). The test tells you which address to add.
 

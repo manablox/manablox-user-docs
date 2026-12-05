@@ -84,13 +84,13 @@ In `.env`, `ADMIN_DOMAIN` and `PUBLIC_DOMAIN` hold only the host names, without 
 
 ## No proxy: behind your own web server
 
-With `--proxy none` the project has no web server of its own. Compose publishes the admin on port 3000 and the public API on port 3100 of the server (set by `ADMIN_PORT` and `PUBLIC_PORT` in `.env`). Use this when the server already runs a web server for other sites, or your hosting platform provides one.
+With `--proxy none` the project has no web server of its own. Compose publishes the admin on port 3000 and the public API on port 3100 (set by `ADMIN_PORT` and `PUBLIC_PORT` in `.env`), on the address in `BIND_ADDRESS`: `127.0.0.1` by default, so only programs on the server itself reach them. Use this when the server already runs a web server for other sites, or your hosting platform provides one.
 
 Your web server then has to:
 
-1. Handle HTTPS for your domains.
+1. Handle HTTPS for your domains. The CMS itself speaks plain HTTP.
 2. Send the admin domain to `http://127.0.0.1:3000` and the public domain to `http://127.0.0.1:3100`.
-3. Pass on the original host name and the headers `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`. The CMS reads them to build correct links and to know the visitor's address for its sign-in protection.
+3. Pass on the original host name and the headers `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`. The CMS reads them to build correct links and, once `TRUSTED_PROXIES` names your web server, to know the visitor's address for its rate limits and sign-in protection.
 4. Allow uploads at least as large as `FILE_MAX_SIZE_MB` (see below).
 5. Not buffer or cut off long-running responses. The admin keeps a connection open for live updates.
 
@@ -100,6 +100,8 @@ In `.env`, set the addresses browsers see:
 PUBLIC_URL=https://cms.example.com
 PUBLIC_API_URL=https://content.example.com
 ```
+
+Then tell the CMS which proxy to believe with `TRUSTED_PROXIES`, as described in [Put it on a server](./index.md#tell-the-cms-about-its-proxy). Connections to the published ports arrive at the containers from the project's Docker network, so its address range is the value here as well.
 
 If your own web server is nginx, the part for the admin can look like this (the certificate lines depend on your setup):
 
@@ -120,7 +122,7 @@ location / {
 ```
 
 :::caution
-Docker publishes ports on every network interface of the server, and firewall tools like `ufw` do not block ports that Docker publishes. If your web server runs on the same machine, change the two `ports` lines in `compose.yml` to start with `127.0.0.1:`, for example `'127.0.0.1:${ADMIN_PORT:-3000}:3000'`. Then only the web server on the machine itself can reach the CMS.
+Leave `BIND_ADDRESS` at `127.0.0.1` while your web server runs on the same machine. Set it to another address of the server only when the web server runs on another machine, and then close ports 3000 and 3100 to everyone else at your hosting provider's firewall: tools like `ufw` do not block ports that Docker publishes.
 :::
 
 ## A trial without HTTPS

@@ -147,7 +147,14 @@ Run it again whenever you change `package.json`.
 
 ## Check the .env file
 
-`.env` holds everything that differs between installations: domains, passwords and settings. Open it on the server, for example with `nano .env`. The secrets (`POSTGRES_PASSWORD`, `DATABASE_OWNER_PASSWORD`, `DATABASE_APP_PASSWORD`, `POSTGRES_PUBLIC_PASSWORD`, `AUTH_SECRET`; with SQLite only `AUTH_SECRET`) were generated for you; leave them as they are. Check these lines:
+`.env` holds everything that differs between installations: domains, passwords and settings. Open it on the server, for example with `nano .env`. The secrets were generated for you; leave them as they are:
+
+- the database passwords `POSTGRES_PASSWORD`, `DATABASE_OWNER_PASSWORD`, `DATABASE_APP_PASSWORD` and `POSTGRES_PUBLIC_PASSWORD` (not with SQLite),
+- `AUTH_SECRET`, `SECRETS_KEY` and `MEDIA_SIGNING_SECRET`, one secret for each purpose (see [The .env file](../your-project/environment.md#secrets)),
+- `SETUP_TOKEN`, which the first account signs up with,
+- with designed websites also `SITE_SECRET` and `SITE_FORMS_SECRET`.
+
+In a docker project the CMS runs in production mode. It refuses to start when `AUTH_SECRET`, `SECRETS_KEY` or `MEDIA_SIGNING_SECRET` is missing, shorter than 32 characters, an example value, or the same as one of the others; the log of `api` then names the variable. Check these lines:
 
 | Variable | What to check |
 | --- | --- |
@@ -195,13 +202,58 @@ If `api` does not become healthy, look at `docker compose logs migrate` and `doc
 
 ## Sign in for the first time
 
-Open `https://cms.example.com` in your browser. You should see the admin's sign-up form, and the lock icon in the address bar shows that HTTPS works.
+Open the setup link that `manablox create` printed at the end of its output, for example `https://cms.example.com/install?token=Xq3...m9A`. If you lost it, build it yourself: your admin address, then `/install?token=`, then the value of `SETUP_TOKEN` from `.env`. You should see the admin's form "Create the administrator", and the lock icon in the address bar shows that HTTPS works.
 
-The first account you create becomes the superadmin, the account that may do everything. Sign-up closes after it.
+The first account you create becomes the superadmin, the account that may do everything. Sign-up closes after it, and the setup token has no use from then on.
+
+Without the token nobody can create that first account. A `.env` without `SETUP_TOKEN` works too: the CMS then makes a token at its first start and writes the whole link into its log once, so look for `no account yet: open this link` in `docker compose logs api`. Later starts do not log that link again; if you missed it, set `SETUP_TOKEN` in `.env` (at least 32 characters, for example from `openssl rand -hex 32`) and run `docker compose up -d`, or create the account on the command line with `docker compose run --rm migrate user create --email you@example.com` (see [The manablox command](../help/cli.md#manablox-user-create)).
 
 :::danger
-Your CMS is on the internet from the moment the stack is up. Create the superadmin account right away, so nobody else can claim it.
+Your CMS is on the internet from the moment the stack is up, and whoever has the setup token can become its superadmin. Keep `.env` to yourself and create the superadmin account right away.
 :::
+
+## Tell the CMS about its proxy
+
+Every request reaches the CMS through Caddy (or nginx), so the CMS sees the proxy's address, not the visitor's. The proxy names the visitor in a header, `X-Forwarded-For`, but the CMS believes that header only from the addresses listed in `TRUSTED_PROXIES`. Without it, all visitors count as one: they share the limit of requests per minute and the lockout after failed sign-ins, and the `api` log warns `TRUSTED_PROXIES is not set` at every start.
+
+In a docker project the proxy reaches the CMS over the project's own Docker network, so list that network's address range:
+
+1. Find the network. Its name is the project name followed by `_default`, for example `my-cms_default`:
+
+```sh
+docker network ls --filter name=_default
+```
+
+2. Show its address range:
+
+```sh
+docker network inspect my-cms_default --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
+```
+
+It prints a range such as `172.18.0.0/16`.
+
+3. Set that range in `.env`. In the section `Client addresses`, remove the `#` in front of `TRUSTED_PROXIES=` and add the range; if your `.env` has no such line, add one. It then reads:
+
+```sh
+TRUSTED_PROXIES=172.18.0.0/16
+```
+
+4. `api` reads every line of `.env`, but `public` (and `site`, with designed websites) get only the variables listed under their `environment:` in `compose.yml`. Both list `TRUSTED_PROXIES` and `CLIENT_IP_HEADER` there. Check that in your `compose.yml`, and if a line is not there, add it to the `environment:` of `public` and of `site`:
+
+```yaml
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+```
+
+5. Start the services again with the new value:
+
+```sh
+docker compose up -d
+```
+
+`docker compose logs api` shows no `TRUSTED_PROXIES` warning after this start.
+
+List only your proxy, never addresses that visitors connect from: the CMS believes the header from every address in the list. If Cloudflare sits in front of your server, it names the visitor in a header of its own: also set `CLIENT_IP_HEADER=cf-connecting-ip` in `.env`, and let only Cloudflare reach your server. The [developer documentation](https://dev.manablox.io/deployment/operations/) explains the details.
 
 Then create a space, as you did on your computer. [Sign in and create a space](../getting-started/first-sign-in.md) shows each step.
 

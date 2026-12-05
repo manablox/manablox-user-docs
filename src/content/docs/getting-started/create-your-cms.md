@@ -93,7 +93,7 @@ For this guide, tick **Designed websites** if you want to try the designer; the 
 
 ### The administrator and a first space
 
-The command offers to create the administrator account for you: its email and name, and, when it starts the CMS for you, its password. Answer **No** for this guide: on the next page the admin's setup assistant creates the account with you. Later, answering Yes saves that step; the command then runs `manablox user create` (see [The manablox command](../help/cli.md#manablox-user-create)) and the admin opens straight to its sign-in page.
+The command offers to create the administrator account for you: its email and name, and, when it starts the CMS for you, its password. Answer **No** for this guide: on the next page the admin's setup assistant creates the account with you, through a setup link the command prints at the end. Later, answering Yes saves that step; the command then runs `manablox user create` (see [The manablox command](../help/cli.md#manablox-user-create)) and the admin opens straight to its sign-in page.
 
 Next it offers to create a first space for you: its name, how its website is built (designed in the admin, or your own frontend), a theme, the website address and the basic setup with example pages. Answer **No** for this guide: you create the space in the admin on the next page, where you see every setting. Later, answering Yes is a quick way to get a ready space; the command then runs `manablox space create` for you (see [The manablox command](../help/cli.md#manablox-space-create)).
 
@@ -105,7 +105,15 @@ The last question offers to start everything for you. Answer **No** the first ti
 
 ## What the command wrote
 
-When it finishes, the command lists the files it wrote and prints the next steps. Your `my-cms` folder now contains:
+When it finishes, the command lists the files it wrote and prints the next steps. The last of them is the **setup link** for your first account, a line like this one:
+
+```
+# open http://localhost:3000/install?token=Xq3...m9A and create the first account
+```
+
+Keep it for the next page. The long text after `token=` is the **setup token**, a random password that only the very first account of the CMS needs. It is also in `.env` as `SETUP_TOKEN`, so you can always find it again there.
+
+Your `my-cms` folder contains:
 
 | File or folder | What it is |
 | --- | --- |
@@ -117,7 +125,7 @@ When it finishes, the command lists the files it wrote and prints the next steps
 | `manablox.plugins.ts` | The features you picked, as plugins; `manablox plugin` adds and removes them here |
 | `manablox.public.config.ts` | The settings of the public API |
 | `manablox.site.config.ts` | The settings of the site process, which shows designed websites. Not there without designed websites |
-| `.env` | Addresses, ports and the secret passwords the command generated. Keep it private |
+| `.env` | Addresses, ports, and the secret passwords and the setup token the command generated. Keep it private |
 | `.env.example` | The same settings without the secrets, as a reference |
 | `compose.yml` | Tells Docker which services to run: Postgres, Valkey and Mailpit (with SQLite no Postgres) |
 | `postgres/init/` | Creates the database users on first start: one that owns the tables, one the CMS connects as, and a read-only one for the public API. Not there with SQLite |
@@ -165,7 +173,9 @@ pnpm dev
 
 This starts the CMS: the admin and the management API, together in one process. It keeps running and prints its messages in this terminal, so leave the terminal open. After a few seconds you should see a line that contains the word `listening`.
 
-Open `http://localhost:3000` in your browser. You should see a page titled "Create the administrator". That is the next step.
+Open the setup link from the end of the command's output, `http://localhost:3000/install?token=...`, in your browser. You should see a page titled "Create the administrator". That is the next step.
+
+While no account exists, the log also says `no account yet: create the first one with SETUP_TOKEN`. Once the first account exists, the setup token has no use.
 
 :::note
 The log line may say `http://0.0.0.0:3000`. That means "every network address of this computer". In your browser, use `http://localhost:3000`.

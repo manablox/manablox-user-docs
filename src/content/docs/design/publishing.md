@@ -51,3 +51,5 @@ Good to know:
 - The link shows this page's draft with the draft designs; other pages look as they are published.
 - Preview pages carry a small "Preview" badge and are hidden from search engines.
 - Anyone who has the link can open it until it expires. Create a short-lived link for anything confidential.
+- Share links, and the **Preview drafts** link, are signed with the installation's `SITE_SECRET` (see [The .env file](../your-project/environment.md)). When it changes, every link made before stops working; create new ones.
+- If **Create link** says "Set SITE_SECRET, at least 32 characters and the same on the management API and the website process.", the installation has no such secret yet. Ask whoever runs it.

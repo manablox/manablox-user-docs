@@ -72,7 +72,7 @@ Every content type shares a set of basic fields, through an interface called `Co
 | `status` | The publishing status |
 | `publishedAt`, `updatedAt` | Dates |
 
-Content types also have `parent` and `children`, to walk the page tree.
+Content types also have `parent` and `children`, to walk the page tree. `children` gives the first 25 children, or as many as you ask for with `children(limit: 50)`, up to 100. For a page with more children, ask `contentsPage(parentId: "...")` with `limit` and `offset` instead.
 
 Fields that belong to one type only are asked for with `... on TypeName { }`. This is called an inline fragment; it means "if the document is a Page, also give me these fields".
 
@@ -149,7 +149,7 @@ The first ten articles, with their summaries, and how many articles there are in
 }
 ```
 
-For the next ten, add `offset: 10`.
+For the next ten, add `offset: 10`. `total` is counted only when you ask for it, so leave it out when you do not need page numbers.
 
 The main menu, two levels deep:
 
@@ -209,7 +209,21 @@ const data = await cms.query('{ contentsPage(type: "article", limit: 5) { items 
 
 ## Limits
 
-To protect the server, the public API refuses queries that nest too deep (more than 8 levels) or are too expensive (a complexity score above 1000). Normal page queries stay far below both. A refused query answers with an error whose `extensions.key` is `graphql.query.tooDeep` or `graphql.query.tooComplex`, and `graphql.introspection.disabled` while the schema is private. A `limit` below 1 or above 100 is refused with `query.limit.invalid`, a negative `offset` with `query.offset.invalid`. There are no mutations (queries that change data): the public API is read-only.
+To protect the server, the public API refuses queries that are too large or too expensive:
+
+| Limit | Default | Error key |
+| --- | --- | --- |
+| How deep a query nests | 8 levels | `graphql.query.tooDeep` |
+| Complexity score | 1000 | `graphql.query.tooComplex` |
+| Root fields (the fields right inside the outer braces, aliases included) | 20 | `graphql.query.tooManyRootFields` |
+| Selections in one query, fragments included | 10,000 | `graphql.query.tooLarge` |
+| Size of the request | 100,000 bytes, and 10,000 tokens (names, braces, values) | `graphql.body.tooLarge` for the size |
+
+The complexity score estimates the work a query causes. Every field counts, and what a list asks for about each item counts as often as the list may return items: its `limit`, or for a list without one a size the schema sets, such as 25 for `children`. A `limit` passed in a variable counts the same as one written into the query. Every root field counts at least 10, so twenty cheap root fields already use 200.
+
+Normal page queries stay well below these limits. A list of 100 documents with many fields each can go above 1000, for example the SDK's `list({ limit: 100 })` on the GraphQL transport. Then read smaller pages (with `offset`), ask for fewer fields, or have your developer raise `PUBLIC_GRAPHQL_MAX_COMPLEXITY` (see [The .env file](../your-project/environment.md)).
+
+The schema is private unless introspection is switched on (`graphql.introspection.disabled`). A `limit` below 1 or above 100 is refused with `query.limit.invalid`, a negative `offset` with `query.offset.invalid`. There are no mutations (queries that change data): the public API is read-only.
 
 ## Errors
 

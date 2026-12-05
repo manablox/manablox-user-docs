@@ -52,7 +52,7 @@ In a `docker` project, `./scripts/backup.sh` saves the database and the uploaded
 
 In a `local` project with SQLite, `pnpm exec manablox backup backups/2026-01-31.db` copies the database into one file while the CMS runs; see [The database](../your-project/database.md#backing-up-a-sqlite-database). Back up `data/uploads` too.
 
-Keep a copy of `.env` somewhere safe too: without the same `AUTH_SECRET`, stored credentials and AI provider keys cannot be decrypted and image addresses change.
+Keep a copy of `.env` somewhere safe too: without the same `SECRETS_KEY`, stored credentials, single sign-on keys and AI provider keys cannot be decrypted; without the same `MEDIA_SIGNING_SECRET`, image addresses change; and without the same `AUTH_SECRET`, everyone signs in again.
 
 ## How do I update Manablox?
 

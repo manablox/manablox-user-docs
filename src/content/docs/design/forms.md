@@ -62,7 +62,7 @@ Each entry becomes a record of the databag type, created by "Site form". Workflo
 
 ## Switch forms on
 
-Forms need a shared secret on both the CMS and the site process, so the site can hand the entries to the CMS. A project made with `manablox create` has one already: `SITE_FORMS_SECRET` in `.env` was filled in for you, and forms work as soon as the site process runs.
+Forms need a shared secret on both the CMS and the site process, so the site can hand the entries to the CMS. A project made with `manablox create` has one already: `SITE_FORMS_SECRET` in `.env` was filled in for you, and forms work as soon as the site process runs. The site process also signs each form it shows with `SITE_SECRET`, which `manablox create` fills in as well (see [The .env file](../your-project/environment.md)).
 
 When the checks in the designer say "This installation does not accept form submissions yet":
 
@@ -81,6 +81,7 @@ Use `http://localhost:3000` in a project on your computer (the address of `pnpm 
 ```ts
 websitePlugin({
   url: envOptional('SITE_URL'),
+  siteSecret: envOptional('SITE_SECRET'),
   forms: { secret: envOptional('SITE_FORMS_SECRET') },
 }),
 ```
@@ -89,6 +90,7 @@ For the site process, that is `manablox.site.config.ts`, in its `plugins` list:
 
 ```ts
 websitePlugin({
+  siteSecret: envOptional('SITE_SECRET'),
   forms: { apiUrl: envOptional('SITE_FORMS_API_URL'), secret: envOptional('SITE_FORMS_SECRET') },
 }),
 ```

@@ -104,10 +104,12 @@ console.log(`${result.total} articles in total`);
 | `under` | Everything below this document id, at any depth |
 | `search` | A search term |
 | `tags` | Tag slugs, for example `['travel', 'food']`: only documents carrying at least one of them |
-| `limit` | How many to return. Default 25, at most 100; a larger number throws an error |
+| `limit` | How many to return. Default 25, at most 100; a larger number throws an error. On the GraphQL transport, `limit: 100` is above the public API's default complexity limit; see below |
 | `offset` | How many to skip, for "page 2" links |
 
 The answer is `{ items, total, limit, offset }`. `total` counts every matching document, on both transports, so you can build page numbers from it.
+
+On the GraphQL transport, every list is one query, and the public API limits how expensive a query may be (see [GraphQL limits](./graphql.md#limits)). With the default limit, `list({ limit: 100 })` is refused with an error whose key is `graphql.query.tooComplex`. Read smaller pages, for example `limit: 50` and then `offset: 50`, switch to `transport: 'rest'`, or have your developer raise `PUBLIC_GRAPHQL_MAX_COMPLEXITY` on the public API.
 
 To list the articles below the Blog page:
 

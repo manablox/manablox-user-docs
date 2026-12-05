@@ -14,7 +14,9 @@ With single sign-on you sign in to Manablox with the account you already use at 
 
 Some installations also show the buttons right away, below the sign-in form, so you can click one without typing your address.
 
-The first time, Manablox may create your account for you and add you to the right spaces. If you had a Manablox account with the same address already, it is connected, and your password keeps working unless your organisation requires single sign-on.
+The first time, Manablox may create your account for you and add you to the right spaces. If you had a Manablox account with the same address already, it is connected when your organisation's sign-in confirms that the address is really yours, and your password keeps working unless your organisation requires single sign-on. Without that confirmation you see a message and sign in with your password as usual.
+
+An administrator of the installation is never connected by address. Such an account keeps signing in with its password, even where single sign-on is required.
 
 :::note
 Signing in with single sign-on does not ask for a Manablox two-factor code. Your organisation's sign-in takes care of that, for example with a phone app.
@@ -30,6 +32,8 @@ If something goes wrong, you come back to the Manablox sign-in page with a messa
 | There is no account for your address yet | Ask an administrator to invite you |
 | No new accounts can be added at the moment | The installation has as many accounts as it may have. Ask an administrator |
 | Your identity provider signed you in with an address this provider is not set up for | You signed in at your organisation with another account. Sign out there and try again with your work address |
+| Your identity provider did not confirm this address, so it was not joined to the existing account | Sign in with your password. An administrator can check the provider's **Verified claim** or **Verified attribute**, see below |
+| Instance administrator accounts are not joined to single sign-on by their address | Your account is an administrator of the installation. Sign in with your password |
 | Single sign-on is not available at the moment | Sign in with your password, or ask an administrator |
 | Single sign-on did not complete | Start again from the Manablox sign-in page. If it keeps happening, ask an administrator |
 
@@ -42,15 +46,25 @@ If something goes wrong, you come back to the Manablox sign-in page with a messa
 5. Copy the addresses under **Give these to the identity provider** and enter them in your identity provider's new application. Your IT team knows where.
 6. With **OpenID Connect**, enter the **Issuer URL**, the **Client id** and the **Client secret** your identity provider shows, and click **Test connection** to check them.
 7. With **SAML 2.0**, enter the **IdP sign-in URL**, the **IdP entity id** and the **IdP signing certificate** your identity provider shows, and click **Check certificate** to check it.
-8. Choose the options below and click **Add provider**.
+8. Fill in **Verified claim** (OpenID Connect) or **Verified attribute** (SAML), see below.
+9. Choose the options below and click **Add provider**.
+
+### Connecting existing accounts
+
+When someone signs in through a provider for the first time and a Manablox account with the same address exists, Manablox connects the two only if the identity provider confirms that it checked the address:
+
+- **Verified claim** (OpenID Connect) names the claim that says so. Empty means `email_verified`, the usual one. Some providers use another; Microsoft Entra ID, for example, sends `xms_edov` once it is added as an optional claim of the app registration.
+- **Verified attribute** (SAML) names the attribute that says so. Its value must be `true` or `1`. Without a verified attribute, a SAML provider never connects existing accounts by their address; ask your IT team which attribute your identity provider can send.
+
+Accounts that are connected already stay connected. Accounts of administrators of the installation are never connected by address, and they keep their password even when single sign-on is required for their domain. New accounts that **Create an account at the first sign-in** makes are not affected by these fields.
 
 | Option | What it does |
 | --- | --- |
-| **Require single sign-on for these domains** | People with these addresses cannot sign in with a password or reset it. Everyone already signed in stays signed in |
+| **Require single sign-on for these domains** | People with these addresses cannot sign in with a password or reset it. Administrators of the installation keep their password. Everyone already signed in stays signed in |
 | **List it as a button on the sign-in page** | The button shows even before an address is typed |
 | **Create an account at the first sign-in** | People without an account get one when they first sign in. Pick the spaces and roles they join under **New accounts join** |
 
-The client secret is stored encrypted. When you edit a provider, leave **Client secret** empty to keep the one that is stored.
+The client secret is stored encrypted, with the installation's `SECRETS_KEY`. When you edit a provider, leave **Client secret** empty to keep the one that is stored.
 
 ### SAML options
 

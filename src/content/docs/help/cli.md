@@ -1,6 +1,6 @@
 ---
 title: "The manablox command"
-description: "Complete reference of the manablox command: create, plugin, frontend, start, migrate, backup, migrate-db, sync, user, space, website, push-keys and docs, with every option, the options plugins add, the questions they ask, their defaults, how the config file and .env are found, and the exit codes."
+description: "Complete reference of the manablox command: create, plugin, frontend, start, migrate, backup, migrate-db, sync, user, space, website, push-keys, secrets and docs, with every option, the options plugins add, the questions they ask, their defaults, how the config file and .env are found, and the exit codes."
 ---
 
 `manablox` is the command line tool that creates, updates and starts your CMS. This page lists every command and every option. For a guided first run, start with [Create your CMS](../getting-started/create-your-cms.md) instead.
@@ -29,6 +29,7 @@ Run the commands in your project folder: that is where `manablox` looks for the 
 | `manablox space create` | Creates a space, with starter content and a designed website if you like |
 | `manablox website ...` | Publishes designs and manages site domains (the website plugin) |
 | `manablox push-keys` | Prints a key pair for push notifications |
+| `manablox secrets rotate` | Encrypts the secrets stored in the database with `SECRETS_KEY` |
 | `manablox docs generate --out <dir>` | Writes reference pages about your CMS and its plugins |
 
 Plugins can add their own options to `space create` and `create`, and their own commands.
@@ -174,6 +175,30 @@ pnpm push-keys
 ```
 
 It prints four lines, ready to paste into `.env`: `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY` and an example `PUSH_VAPID_SUBJECT` (change the address to yours). Create the keys once and keep them: new keys break the subscriptions browsers already have. It has no options. In a `docker` project, run it as `docker compose run --rm --no-deps api push-keys`.
+
+## manablox secrets rotate
+
+Encrypts the secrets the CMS keeps in the database (the credentials of workflows and webhooks, the keys of single sign-on providers and of AI providers) with `SECRETS_KEY`. Run it once when the [changelog](https://github.com/manablox/manablox-cms/blob/main/CHANGELOG.md) of an update asks for it, after the update and before the new version starts; see [Encrypting stored secrets again](../going-live/updating.md#encrypting-stored-secrets-again).
+
+```sh
+pnpm exec manablox secrets rotate
+```
+
+In a `docker` project, stop the CMS first and run it in the `api` container: `docker compose stop api`, then `docker compose run --rm api secrets rotate`.
+
+It reads the stored values with `ROTATE_FROM_AUTH_SECRET` if that is set, otherwise with `AUTH_SECRET`. Set `ROTATE_FROM_AUTH_SECRET` to the old value for this one run when you replace `AUTH_SECRET` in the same update. It also moves secrets that a **Call an API** step of a workflow keeps in its own settings into credentials. Values encrypted already are skipped, so a second run does no harm.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--config <file>` | see above | The config file to read |
+
+| Message | Cause |
+| --- | --- |
+| `manablox: credentials: 3 encrypted with SECRETS_KEY` | One line for each kind of stored secret, with how many values it encrypted |
+| `manablox: rotated 3 stored secrets` | Done; the number of values it encrypted in all |
+| `manablox: nothing to rotate` | Every value was encrypted with `SECRETS_KEY` already |
+| `manablox: the stored values do not open with that secret; set ROTATE_FROM_AUTH_SECRET to the AUTH_SECRET they were stored with` | The old secret is wrong. Nothing was changed |
+| `manablox: set ROTATE_FROM_AUTH_SECRET to the AUTH_SECRET the values were stored with` | Neither `ROTATE_FROM_AUTH_SECRET` nor `AUTH_SECRET` is set |
 
 ## manablox docs generate
 
@@ -401,7 +426,7 @@ Values are checked before anything is written. In the questions, a wrong answer 
 | `--space-url '...' is not a URL` | The address must start with `http://` or `https://` |
 | `... is not empty; pass --force to write into it anyway` | The folder already has files in it |
 
-If `pnpm install`, `git init` or a start step fails, the files stay written and the command tells you what to run yourself. At the end it prints "Next steps" with the commands for your setup. With `--start` on a local project, it hands over to `pnpm dev` in the same terminal.
+If `pnpm install`, `git init` or a start step fails, the files stay written and the command tells you what to run yourself. At the end it prints "Next steps" with the commands for your setup. When it did not create the administrator, they include the setup link for the first account, for example `# open http://localhost:3000/install?token=... and create the first account`; see [First sign-in](../getting-started/first-sign-in.md). With `--start` on a local project, it hands over to `pnpm dev` in the same terminal.
 
 ## manablox plugin
 

@@ -12,7 +12,7 @@ An invitation is the easiest way to bring someone in: you type their email addre
 | An administrator | **Settings > Users** | Any spaces, or none for an account without spaces |
 | An owner or admin of a space | **Settings > Members** of that space | That space |
 
-Anyone whose role may add and remove members of a space can invite into it.
+Anyone whose role may add and remove members of a space can invite into it, with a role whose permissions they all hold themselves; only owners invite new owners. See [Handing out rights](./users-and-roles.md#handing-out-rights).
 
 ## Inviting someone
 

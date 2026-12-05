@@ -34,7 +34,7 @@ A variable that is already set in your terminal wins over the file. So `PORT=320
 Changes to `.env` are not picked up while the CMS runs, not even by `pnpm dev`. After editing it, press Ctrl+C and start the CMS again. If you changed a Postgres or Valkey setting, also run `pnpm services:down` and `pnpm services:up`.
 
 :::note
-In a `docker` project Docker Compose reads the file and hands all of it to the `api` container (the CMS) and the `migrate` container, so every variable you add to `.env` reaches the CMS. The `public` container (the public API) gets only the variables `compose.yml` lists for it: every variable the public API reads, but never the main database password (with Postgres). After editing `.env` there, run `docker compose up -d` so the containers start again with the new values. [Put it on a server](../going-live/index.md) explains that setup.
+In a `docker` project Docker Compose reads the file and hands all of it to the `api` container (the CMS) and the `migrate` container, so every variable you add to `.env` reaches the CMS. The `public` container (the public API) gets only the variables `compose.yml` lists for it under `environment:`: never the main database password (with Postgres), nor `AUTH_SECRET` or `SECRETS_KEY`. A variable you add for the public API also needs a line there. After editing `.env` there, run `docker compose up -d` so the containers start again with the new values. [Put it on a server](../going-live/index.md) explains that setup.
 :::
 
 ## Services and ports
@@ -54,6 +54,8 @@ Only in a `local` project. These say where Docker publishes the database and the
 | `PUBLIC_PORT` | `3100` | The port of the public API |
 | `PUBLIC_API_URL` | `http://localhost:3100` | The address the public API is reached at |
 
+Docker publishes Postgres, Valkey and Mailpit on `127.0.0.1` only, so only your own computer reaches them, not others on your network.
+
 When to change them: when a port is already in use on your computer. Some values appear twice and must match:
 
 - `POSTGRES_PORT` and the port inside `DATABASE_URL`, `MIGRATION_DATABASE_URL` and `PUBLIC_DATABASE_URL`,
@@ -65,7 +67,7 @@ For example, if another Postgres already uses 5432, set `POSTGRES_PORT=5433` and
 
 `DATABASE_URL` also decides which database the CMS uses: `postgres://...` for Postgres, `file:...` for a SQLite file, `libsql://...` for a hosted SQLite database. See [The database](./database.md).
 
-A `docker` project has domain and port settings here instead (`ADMIN_DOMAIN`, `PUBLIC_DOMAIN`, `ACME_EMAIL`, `ADMIN_PORT`, `UPLOAD_BODY_LIMIT` and the two URLs). They are explained in [Domains and HTTPS](../going-live/domains-and-https.md).
+A `docker` project has domain and port settings here instead (`ADMIN_DOMAIN`, `PUBLIC_DOMAIN`, `ACME_EMAIL`, `BIND_ADDRESS`, `ADMIN_PORT`, `UPLOAD_BODY_LIMIT` and the two URLs). They are explained in [Domains and HTTPS](../going-live/domains-and-https.md).
 
 ## Secrets
 
@@ -75,14 +77,19 @@ A `docker` project has domain and port settings here instead (`ADMIN_DOMAIN`, `P
 | `DATABASE_OWNER_PASSWORD` | The password of `manablox_owner`, the user `pnpm migrate` connects as. The same as in `MIGRATION_DATABASE_URL`. Only with Postgres |
 | `DATABASE_APP_PASSWORD` | The password of `manablox_app`, the user the CMS connects as. The same as in `DATABASE_URL`. Only with Postgres |
 | `POSTGRES_PUBLIC_PASSWORD` | The password of the read-only user `manablox_public`, used by the public API. Only with Postgres |
-| `AUTH_SECRET` | The main secret of your CMS. It signs logins and image addresses, and it encrypts the credentials and AI keys stored in the admin |
-| `MEDIA_SIGNING_SECRET` | Optional. A separate secret just for image addresses. Empty means `AUTH_SECRET` is used |
+| `AUTH_SECRET` | Signs the sign-in sessions of the admin. Only the CMS process needs it |
+| `SECRETS_KEY` | Encrypts the secrets the CMS stores: credentials, the client secrets and keys of single sign-on providers, and AI provider keys. Only the CMS process needs it |
+| `MEDIA_SIGNING_SECRET` | Signs the addresses of images and files. Every process that serves them (the CMS, the public API and the site process) needs the same value |
+| `SETUP_TOKEN` | Lets the very first account sign up, on the admin's setup link `/install?token=...`. At least 32 characters. Has no use once an account exists. See [Sign in and create a space](../getting-started/first-sign-in.md) |
 
-`manablox create` filled these with long random values. Keep them secret, and keep them the same once the CMS is in use:
+`manablox create` filled these with long random values. Each secret has one purpose, so a secret that leaks opens nothing else. Keep them secret, and keep them the same once the CMS is in use:
 
-- Changing `AUTH_SECRET` signs everyone out, changes every image address (so caches and CDNs fetch them anew), and makes every credential and AI key stored in the admin unreadable: they have to be entered again.
-- Changing `MEDIA_SIGNING_SECRET` only changes the image addresses. Setting it lets you change one secret without the other.
+- Changing `AUTH_SECRET` signs everyone out, and accounts with two-factor authentication can no longer sign in. Have them turn it off first; [Updating](../going-live/updating.md#encrypting-stored-secrets-again) shows how.
+- Changing `SECRETS_KEY` makes every credential, single sign-on key and AI provider key stored in the admin unreadable: they have to be entered again.
+- Changing `MEDIA_SIGNING_SECRET` changes every image address, so caches and CDNs fetch them anew.
 - Changing a database password (`POSTGRES_PASSWORD`, `DATABASE_OWNER_PASSWORD`, `DATABASE_APP_PASSWORD` or `POSTGRES_PUBLIC_PASSWORD`) in `.env` does not change the password inside an existing database. Docker only uses these values when it creates the database the first time. If you change them anyway, the CMS can no longer connect.
+
+In production (`NODE_ENV=production`, as in every `docker` project) `AUTH_SECRET`, `SECRETS_KEY` and `MEDIA_SIGNING_SECRET` must each be set, at least 32 characters long, not an example value, and different from each other; otherwise the CMS does not start and names the problem (`config.secret.weak`, `config.secret.reused`, `config.secrets.keyMissing` or `config.media.signingSecretMissing`). On your own computer, a missing `SECRETS_KEY` or `MEDIA_SIGNING_SECRET` is derived from `AUTH_SECRET`.
 
 To make a new random secret, for example for a new server, run this in a terminal and paste the output into `.env`:
 
@@ -93,7 +100,7 @@ openssl rand -hex 32
 This prints 64 random letters and digits (only `0` to `9` and `a` to `f`), so the value is also safe inside a database URL. The comment above the secrets in `.env` suggests the same command.
 
 :::danger
-Anyone with `AUTH_SECRET` can forge logins to your CMS. Never commit `.env`, paste it into a chat, or put it in a screenshot.
+Anyone with `AUTH_SECRET` can forge logins to your CMS, and anyone with `SECRETS_KEY` and a copy of the database can read the stored credentials. Never commit `.env`, paste it into a chat, or put it in a screenshot.
 :::
 
 ## Public API
@@ -114,11 +121,22 @@ Only in a project with the public API.
 
 You need this when your website shows previews or uses the visual editor, which talk to the management API. See [Preview and the visual editor](../website/preview.md). A website that only reads published content from the public API needs no entry.
 
+## Behind a proxy
+
+Not in `.env` by default. Add them when the CMS runs behind a web server (a proxy) on a server, as every `docker` project does.
+
+| Variable | Default | What it means |
+| --- | --- | --- |
+| `TRUSTED_PROXIES` | empty | The addresses or address ranges of your proxy, separated by commas, for example `172.18.0.0/16`. Only requests from these addresses may name the visitor's address in a header. Empty means no header is believed, so behind a proxy every visitor counts as the proxy, and in production the log warns at every start. `none` says on purpose that there is no proxy |
+| `CLIENT_IP_HEADER` | `x-forwarded-for` | The header the proxy names the visitor in: `x-forwarded-for`, `x-real-ip`, or `cf-connecting-ip` behind Cloudflare. Any other value stops the start |
+
+The CMS uses the visitor's address for its limits of requests per minute, for the lockout after failed sign-ins and in the activity log. How to find the right value is in [Put it on a server](../going-live/index.md#tell-the-cms-about-its-proxy). In a `docker` project, `public` (and `site`) get these only when `compose.yml` lists them for those services.
+
 ## Storage, mail and logs
 
 These groups have their own pages:
 
-- `STORAGE_DRIVER`, `STORAGE_LOCAL_PATH`, `MEDIA_CACHE_PATH`, `PUBLIC_MEDIA_CACHE_PATH`, the `S3_*` variables and `FILE_MAX_SIZE_MB`: see [Uploads and images](./storage-and-media.md).
+- `STORAGE_DRIVER`, `STORAGE_LOCAL_PATH`, `STORAGE_LOCAL_PUBLIC_URL`, `MEDIA_CACHE_PATH`, `PUBLIC_MEDIA_CACHE_PATH`, the `S3_*` variables and `FILE_MAX_SIZE_MB`: see [Uploads and images](./storage-and-media.md).
 - `MAIL_DRIVER`, `MAIL_FROM` and the variables of each mail service: see [Sending email](./mail.md).
 - `LOG_LEVEL` and the other `LOG_*` variables: see [Logs](./logging.md).
 
@@ -127,7 +145,8 @@ These groups have their own pages:
 | Variable | Default | What it means |
 | --- | --- | --- |
 | `AI_ALLOWED_HOSTS` | empty | Addresses on your own network that a self-hosted AI model may be reached at, separated by commas, as `host` or `host:port`, for example `localhost:11434` for Ollama on your computer. Public AI providers need no entry |
-| `NET_ALLOW_PRIVATE_NETWORK` | `false` | `true` lets workflow HTTP steps and webhooks reach addresses on your own network and on this computer (`localhost`). Only turn it on for an installation you trust that is not open to others |
+| `NET_ALLOW_PRIVATE_NETWORK` | `false` | `true` lets workflow steps and webhooks reach every address on your own network and on this computer (`localhost`). Only turn it on for an installation you trust that is not open to others |
+| `NET_ALLOWED_HOSTS` | empty | Single hosts on your own network that workflow steps and webhooks may reach anyway, separated by commas, as `host` or `host:port`, for example `mail.internal:587` for your own SMTP server that the mail steps of workflows send through. The narrower choice than `NET_ALLOW_PRIVATE_NETWORK` |
 
 `AI_ALLOWED_HOSTS` is read by the AI plugin's line in `manablox.plugins.ts`; a project without AI assistance has neither. Without an entry in `AI_ALLOWED_HOSTS`, the admin refuses to connect to a model on your own network and names the address you have to add. Restart the CMS after changing either variable. See [AI](../admin/ai.md). How long a workflow run may take and how many pages a crawl step may read are not variables but options of `workflowsPlugin(...)` in `manablox.config.ts` (see [Workflows](../admin/workflows.md)).
 
@@ -152,6 +171,7 @@ Used by the site process that shows [designed sites](../design/index.md). A proj
 | `SITE_EDITOR_ORIGIN` | the admin's address | The admin address that may show the design canvas. Usually left out; it defaults to `PUBLIC_URL` |
 | `SITE_CACHE_TTL` | `300` | How many seconds finished pages are kept in the cache. Publishing clears them earlier |
 | `SITE_FORMS_SECRET` | a long random text | Switches forms on. `manablox create` fills it in for you. See [Forms](../design/forms.md#switch-forms-on) |
+| `SITE_SECRET` | a long random text | Signs the share links of drafts, the password cookies of [password-protected sites](../design/site-password.md) and the form tokens. The CMS and the site process need the same value, at least 32 characters. `manablox create` fills it in for you. Changing it ends every share link and asks visitors for the site password again. In production the site process does not start without it, and sharing a preview link answers with an error |
 | `SITE_FORMS_API_URL` | `http://localhost:3000` | Where the site process sends form entries: the CMS |
 
 ## Tuning
@@ -175,9 +195,15 @@ Your config files read a few more variables that are not in `.env` by default. A
 | `CACHE_TTL` | `60` | Seconds an answer stays in the response cache of the CMS process. The public API uses `PUBLIC_CACHE_TTL` instead |
 | `CACHE_SYNC_INTERVAL` | `5` | Only without Valkey: how many seconds the CMS and the public API wait between checks for content types the other one saved. `0` turns the check off |
 | `GRAPHQL_MAX_DEPTH` | `12` | How deeply nested a GraphQL query to the management API may be |
-| `NODE_ENV` | empty | `production` switches the CMS to production behaviour: GraphQL introspection off, error details hidden, logs as JSON |
-| `ALLOWED_MIME_TYPES` | images, video, audio, text, PDF, office files and web fonts | Which kinds of files may be uploaded. See [Uploads and images](./storage-and-media.md#what-may-be-uploaded) |
+| `GRAPHQL_MAX_TOKENS` | `10000` | How many tokens (names, braces, values) one GraphQL query to the management API may have |
+| `GRAPHQL_MAX_BODY_BYTES` | `100000` | How large one GraphQL request to the management API may be, in bytes. Larger ones are refused |
+| `NODE_ENV` | empty | `production` switches the CMS to production behaviour: GraphQL introspection off, error details hidden, logs as JSON, and strict rules for the [secrets](#secrets) |
+| `ALLOWED_MIME_TYPES` | images, video, audio, plain text, CSV, Markdown, PDF, office files and web fonts | Which kinds of files may be uploaded. See [Uploads and images](./storage-and-media.md#what-may-be-uploaded) |
+| `MEDIA_MAX_IMAGE_PIXELS` | `100000000` | The most pixels (width times height) an uploaded image may have: 100 megapixels. See [Uploads and images](./storage-and-media.md#very-large-images) |
+| `MEDIA_RENDER_CONCURRENCY` | `2` | How many images one process resizes at the same time; the others wait their turn |
 | `MANABLOX_SPACE_ID` | empty | Like `MANABLOX_SPACE`, but by the space's id. Wins over `MANABLOX_SPACE` |
 | `PUBLIC_GRAPHQL_MAX_DEPTH` | `8` | How deeply nested a query to the public API may be |
 | `PUBLIC_GRAPHQL_MAX_COMPLEXITY` | `1000` | How expensive a single query to the public API may be |
+| `PUBLIC_GRAPHQL_MAX_TOKENS` | `10000` | How many tokens one query to the public API may have |
+| `PUBLIC_GRAPHQL_MAX_BODY_BYTES` | `100000` | How large one request to the public API's GraphQL may be, in bytes. Larger ones are refused |
 | `RATE_LIMIT` | on | `off` turns off the limit of 300 requests per minute per visitor on the public API |

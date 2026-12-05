@@ -25,7 +25,7 @@ Adding people to spaces and the five built-in roles are explained in [Spaces and
 Search the list by name or email in the box above it. An administrator is marked with a shield; a banned account is crossed out and marked with a ban sign. Click an account to see its details on the right.
 
 :::note
-Only the very first account is created by the person installing Manablox, on the setup page a new installation shows instead of the sign-in page. That account becomes an administrator. After that, nobody can sign up on their own: every further account is created here.
+Only the very first account is created by the person installing Manablox, on the setup page a new installation shows instead of the sign-in page. It needs the setup link with its setup token, so nobody else can take a fresh installation over; see [Sign in and create a space](../getting-started/first-sign-in.md). That account becomes an administrator. After that, nobody can sign up on their own: every further account is created here.
 :::
 
 ### Creating an account
@@ -112,6 +112,8 @@ From now on you can give the role to members of the space like any built-in role
 
 To change a role later, select it, change its permissions and click **Save**. To delete it, click **Delete role** next to **Save**. A role that someone still holds cannot be deleted: give those members another role first.
 
+You can only put permissions into a role that you hold yourself, and you can only delete a role whose permissions you all hold; see [Handing out rights](#handing-out-rights).
+
 ### Permissions
 
 Permissions are grouped by what they are about. Each group is a card you open by clicking its row; **Content** is open when a role opens. A badge on each row shows how much of the group is allowed: **None**, a count such as **2 of 4**, or **All**. Inside an open card, each permission is a box you tick or untick, and the **Allow all** and **Allow none** buttons tick or untick the whole group at once.
@@ -155,6 +157,17 @@ Two things happen automatically:
 
 - A role with **Create and edit content types** and content permissions for single types gets every content action on each type its members create, so they can fill the types they define.
 - When a content type is deleted, it disappears from every role.
+
+## Handing out rights
+
+Nobody can give away more than they have. These rules apply wherever a role is handed out: adding members, changing or removing a member's role, sending [invitations](./invitations.md), and creating, changing or deleting roles.
+
+- **Only permissions you hold.** Giving someone a role needs every permission of that role in the space. Changing someone's role or removing them also needs every permission of the role they have: so an admin cannot demote or remove an owner, and a member with a role of the space's own cannot hand out a role that may do more than theirs. The message names what you lack: "You can only hand out permissions you hold yourself:" followed by the permissions.
+- **The owner role.** Only owners of the space and administrators of the installation can give the **Owner** role, change an owner's role or remove an owner. Others see "Only an owner of the space or a superadmin can give, change or remove the owner role."
+- **Your own role only goes down.** You can give yourself a role with fewer permissions, never one with more.
+- **Roles.** Creating a role, or adding permissions to one, needs each of those permissions yourself. Deleting a role needs all of its permissions.
+
+Administrators of the installation hold every permission in every space, so these rules never stop them. An API key acts for the person who issued it and follows the same rules; see [API keys](./api-keys.md).
 
 ## Signing out
 

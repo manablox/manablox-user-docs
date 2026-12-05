@@ -51,6 +51,8 @@ A webhook of a [staging environment](./environments.md) has its own address, wit
 
 The name can be changed later without changing the address, so an address you handed out keeps working.
 
+A call may bring at most 1 MB of data (1,048,576 bytes). A larger one is refused with the answer 413 and "The body is larger than an incoming call may be."
+
 An incoming webhook does nothing on its own. It is a door; a workflow decides what happens when someone comes through it. The row shows a yellow "no workflow" badge until one is connected. Click **Connect to workflow** on the row to create a workflow that starts on this webhook. Several workflows may use the same webhook.
 
 Starting workflows needs the workflows plugin as well (see [Workflows](./workflows.md)). Without it, calls to an incoming webhook still arrive and show up in its log, but nothing runs them: the page says so, and **Connect to workflow** is missing.
@@ -73,6 +75,8 @@ Anybody who knows a web address can call it. So both sides agree on a secret tha
 | **OAuth 2** | For outgoing calls to services that use OAuth. Not available for incoming webhooks. |
 
 Whatever you choose, the secret itself is stored as a **credential**: pick one under **Credential**, or click **Add** to create it on the spot. A credential is stored encrypted and never shown again in the browser. You can also manage them under **Settings > Credentials**.
+
+An incoming webhook whose credential has an empty secret refuses every call with 401, even when it is switched on. An outgoing webhook with such a credential sends nothing: its log shows each call as failed with "The credential has no secret yet; fill it in before this webhook can send." That happens after [moving a space](./transfer.md), for example, because secrets do not travel: enter the secret in the credential first.
 
 For **Signature**, three more settings appear: the **Signature header** (where the signature travels in the call), the **Digest** and how it is **Written as**. Leave the defaults unless the other side tells you what they use. For an incoming webhook, copy these settings from the documentation of the service that calls you.
 
@@ -111,7 +115,7 @@ A webhook marked **code** was set up by a developer in the project's files and c
 
 ## Moving a space
 
-When you move a space to another installation (see [Moving a space](./transfer.md)), webhooks travel along, all of them together, but their secrets do not. A webhook that uses a proof method therefore arrives switched off. Enter the secret in its credential on the new installation and switch it back on.
+When you move a space to another installation (see [Moving a space](./transfer.md)), webhooks travel along, all of them together, but their secrets do not. A webhook that uses a proof method therefore arrives switched off. Enter the secret in its credential on the new installation and switch it back on. An incoming webhook switched on before its credential has a secret refuses every call.
 
 ## Add webhooks to a project
 

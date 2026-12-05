@@ -76,9 +76,9 @@ A superadmin (the first account of an installation is one) sees two more control
 
 ## Live updates in the admin
 
-The same log keeps the admin up to date while several people work at once. When a colleague saves a page, uploads a picture or changes a menu, your open admin shows it within moments, without reloading the page.
+The same log keeps the admin up to date while several people work at once. When a colleague saves a page, uploads a picture or changes a menu, your open admin shows it within moments, without reloading the page. You only get told about things your role may see.
 
-If you are editing a document that someone else saves or deletes at the same moment, a note appears above the form with their name. If they saved it, your version can no longer be saved over theirs; click **Discard my changes and reload** to continue from their version.
+If you are editing a document that someone else saves or deletes at the same moment, a note appears above the form with the email address of the person who did it, for example "anna@example.com saved this document just now; saving your version would be refused." The address is shown only to members whose role may see the space's members (**See members**), and to administrators of the installation; everyone else reads "Someone" instead. If they saved it, your version can no longer be saved over theirs; click **Discard my changes and reload** to continue from their version.
 
 ## How long entries are kept
 

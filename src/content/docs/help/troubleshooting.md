@@ -124,6 +124,8 @@ pnpm migrate
 
 **Why:** A value in the config, usually coming from `.env`, is not allowed. `config.database.urlMissing` and `config.auth.secretMissing` mean the database address or the secret is empty; `config.port.invalid` means a port is not a number from 0 to 65535.
 
+In production, the secrets have their own reasons: `config.secrets.keyMissing` (no `SECRETS_KEY`), `config.media.signingSecretMissing` (no `MEDIA_SIGNING_SECRET`), `config.secret.weak` (shorter than 32 characters, or an example value) and `config.secret.reused` (two of `AUTH_SECRET`, `SECRETS_KEY` and `MEDIA_SIGNING_SECRET` are the same). `config.auth.setupTokenTooShort` means `SETUP_TOKEN` has fewer than 32 characters. See [Secrets](../your-project/environment.md#secrets).
+
 **Fix:** Correct the named setting (most of them come from `.env`) and start again.
 
 ### "config.database.urlUnsupported"
@@ -190,7 +192,9 @@ pnpm migrate
 
 **Why:** The public API allows 300 requests per minute from one address. A website that renders on the server sends all its requests from one address, so a build or a load test can hit the limit. Where several copies of the public API run behind one address and share a Redis, they count together, so the limit is 300 in total rather than 300 each.
 
-**Fix:** Cache on your website (see [Caching](../website/caching.md)). For a local test, `RATE_LIMIT=off` in `.env` switches the limit off for the public API.
+Behind a web server such as Caddy or nginx, every visitor arrives from the web server's address unless the CMS knows that address. Then all visitors together share one limit. The log of a production CMS warns about it at the start: `TRUSTED_PROXIES is not set: forwarding headers are ignored ...`.
+
+**Fix:** Cache on your website (see [Caching](../website/caching.md)). For a local test, `RATE_LIMIT=off` in `.env` switches the limit off for the public API. Behind a web server, set `TRUSTED_PROXIES` (see [Tell the CMS about its proxy](../going-live/index.md#tell-the-cms-about-its-proxy)).
 
 ### GraphQL tools cannot load the schema
 
@@ -226,6 +230,14 @@ See [Preview and the visual editor](../website/preview.md).
 
 ## In the admin
 
+### "The setup token is missing or wrong"
+
+**What you see:** Creating the first account shows "The setup token is missing or wrong. Open the setup link from the server log, or use SETUP_TOKEN."
+
+**Why:** The first account can only be created with the setup token, so nobody else can claim a new installation. The page was opened without the token, or with a token that does not match.
+
+**Fix:** Open the setup link that `manablox create` printed (`/install?token=...`). Or open `/install` and paste the value of `SETUP_TOKEN` from `.env` into the **Setup token** field. Without `SETUP_TOKEN`, the CMS writes a link with a token into its log at the first start. See [First sign-in](../getting-started/first-sign-in.md).
+
 ### "Sign-up is closed"
 
 **What you see:** Creating an account shows "Sign-up is closed. Ask an instance administrator to create an account for you."
@@ -244,11 +256,26 @@ See [Preview and the visual editor](../website/preview.md).
 
 ### Everyone was signed out, images are broken
 
-**What you see:** After a change to `.env`, every user has to sign in again, and image addresses that worked before now fail.
+**What you see:** After a change to `.env`, every user has to sign in again, image addresses that worked before now fail, or stored keys cannot be read.
 
-**Why:** `AUTH_SECRET` signs the sign-in sessions and the image addresses, and encrypts stored credentials and AI provider keys. Changing it makes all of them invalid.
+**Why:** Each secret in `.env` has one job, and changing it undoes that job's past work:
 
-**Fix:** Put the old `AUTH_SECRET` back if you still have it. Otherwise sign in again, let your website fetch fresh image addresses (a CDN may have to be cleared), and enter the credentials and AI provider keys again. Change the secret only on purpose.
+| Changed | What happens |
+| --- | --- |
+| `AUTH_SECRET` | Everyone is signed out |
+| `MEDIA_SIGNING_SECRET` | Addresses of ready-made image sizes that the CMS handed out before stop working |
+| `SECRETS_KEY` | Credentials, single sign-on keys and AI provider keys cannot be read: "The stored key cannot be read - the secrets key has changed. Enter the key again." |
+| `SITE_SECRET` | Shared preview links stop working, and visitors of a password-protected site enter the password again |
+
+**Fix:** Put the old value back if you still have it. Otherwise sign in again, let your website fetch fresh image addresses (a CDN may have to be cleared), and enter the credentials and AI provider keys again. Change a secret only on purpose. See [Secrets](../your-project/environment.md#secrets).
+
+### "Stored keys and credentials are not readable until the operator runs manablox secrets rotate."
+
+**What you see:** This message in the admin when you open or use a credential, an AI provider or a single sign-on provider. The log of each start says how many stored values wait.
+
+**Why:** Some stored secrets are not encrypted with `SECRETS_KEY` yet, usually after an update whose changelog asks for it.
+
+**Fix:** Whoever runs the installation runs `manablox secrets rotate` once; see [Encrypting stored secrets again](../going-live/updating.md#encrypting-stored-secrets-again).
 
 ### Emails do not arrive
 

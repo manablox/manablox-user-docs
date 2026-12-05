@@ -27,6 +27,8 @@ STORAGE_LOCAL_PATH=./data/uploads
 
 The path is relative to your project folder, so in a `local` project the files end up in `my-cms/data/uploads`. In a `docker` project they go into a Docker volume called `uploads` instead, which `compose.yml` sets up for you; there you do not change this path.
 
+Inside it, uploaded images and files are kept under `assets/`, sorted by space, year and month, for example `assets/<space id>/2026/09/team-photo-3f9a0c2b7d1e4a65.jpg`. The random letters in the name make each address impossible to guess. Everything else the CMS keeps there, such as snapshots, deleted files waiting to be cleaned up, files of imports and activity log exports, lives under `private/`.
+
 The files are real content. Back them up together with the database, see [Backups](../going-live/backups.md).
 
 ### An S3-compatible bucket
@@ -41,7 +43,7 @@ To keep files in a bucket, create the bucket and an access key at your provider 
 | `S3_SECRET_ACCESS_KEY` | yes | The secret of the access key. Keep it out of Git like every other secret |
 | `S3_ENDPOINT` | for anything that is not Amazon | The address of the provider's S3 API, as the provider documents it. Leave empty for Amazon S3 |
 | `S3_REGION` | if the provider wants one | The region of the bucket, for example `eu-central-1`. Empty means `us-east-1` |
-| `S3_PUBLIC_URL` | no | A public address the bucket (or a CDN in front of it) serves files from. When set, links to original files point there instead of going through the CMS |
+| `S3_PUBLIC_URL` | no | A public address the bucket (or a CDN in front of it) serves files from. When set, links to original files point there instead of going through the CMS. See [A public address for the files](#a-public-address-for-the-files) |
 
 A filled-in example:
 
@@ -63,6 +65,12 @@ Switching the driver does not move files that were already uploaded. The CMS loo
 
 In a `docker` project, every `S3_*` variable in `.env` reaches the CMS and the public API container, so filling in `.env` and running `docker compose up -d` is enough.
 
+### A public address for the files
+
+Normally every file is served by the CMS, the public API or the site process, which check each request: a file that no published document uses, or whose publish window is closed, is only shown to members of its space. A public address skips the CMS: `S3_PUBLIC_URL` for a bucket, or `STORAGE_LOCAL_PUBLIC_URL` for a web server that serves the local folder directly. Links to original files then point there, and these checks do not apply: anyone with the link gets the file, a draft's files included.
+
+If you set one, let it serve only the `assets/` folder of the storage and, if your storage has them, the folders at its top level that are named after a space id, never `private/`. For a bucket, allow public reading for keys under `assets/` only; for a web server, point it at `<STORAGE_LOCAL_PATH>/assets/`.
+
 ## What may be uploaded
 
 Two limits apply to every upload in every space:
@@ -70,7 +78,7 @@ Two limits apply to every upload in every space:
 | Variable | Default | What it means |
 | --- | --- | --- |
 | `FILE_MAX_SIZE_MB` | `25` | The largest file, in megabytes |
-| `ALLOWED_MIME_TYPES` | every image, video, audio and text type, PDF, RTF, and Word, Excel, PowerPoint and OpenDocument files, and web fonts (WOFF, WOFF2) | Which kinds of files are accepted, as a comma-separated list |
+| `ALLOWED_MIME_TYPES` | every image, video and audio type, plain text, CSV and Markdown, PDF, RTF, Word, Excel, PowerPoint and OpenDocument files, and web fonts (WOFF, WOFF2) | Which kinds of files are accepted, as a comma-separated list |
 
 `FILE_MAX_SIZE_MB` is in `.env` already. `ALLOWED_MIME_TYPES` is not; add the line if you want to change it. A MIME type is the standard name for a kind of file, like `image/png` or `application/pdf`. An entry that ends in `/` means the whole family, so this allows only images and PDFs:
 
@@ -78,9 +86,43 @@ Two limits apply to every upload in every space:
 ALLOWED_MIME_TYPES=image/,application/pdf
 ```
 
-The CMS checks the actual content of each file, not just its name, so renaming `virus.exe` to `photo.jpg` does not get it past this list.
+A list of your own replaces the default list completely, so name every type you want.
 
-These are the limits of the whole installation. Each space can make them stricter (never looser) in the admin, under Settings > Spaces, in the space's Uploads section. See [Images and files](../admin/assets.md).
+The CMS checks the actual content of each file, not just its name, so renaming `virus.exe` to `photo.jpg` does not get it past this list. Where it recognises the content, the file is stored with that type.
+
+These are the limits of the whole installation. Each space can make them stricter (never looser) in the admin, under Settings > General, in the space's Uploads card. See [Images and files](../admin/assets.md).
+
+### Web pages, scripts and style sheets
+
+A browser runs HTML, XHTML, XML, JavaScript and CSS files as part of a website, so they are not accepted unless you name their exact type. A family does not cover them: `text/` allows plain text, CSV and Markdown, but never `text/html`. To accept HTML files, for example, add `text/html` itself:
+
+```sh
+ALLOWED_MIME_TYPES=image/,video/,audio/,application/pdf,text/plain,text/html
+```
+
+A space with its own list of allowed types has to name the exact type too. The types are `text/html`, `application/xhtml+xml`, `text/xml`, `application/xml`, `text/javascript`, `application/javascript` and `text/css`.
+
+SVG images are allowed with the images (`image/`).
+
+### What opens in the browser
+
+When someone opens a file's address, only pictures, video, audio and PDF are shown in the browser. Everything else, SVG images, text files and HTML among them, is downloaded as a file instead. An SVG still shows as a picture inside a web page (in an `<img>` tag).
+
+### Photos and their metadata
+
+Photos from cameras and phones carry hidden details, called metadata: the camera, the date, often the exact place where the photo was taken. When a JPEG, PNG, WebP or TIFF image is uploaded, the CMS removes that metadata (EXIF, XMP and IPTC), turns the image upright and keeps its colour profile. A space that needs the metadata, for example a photo archive, turns on **Keep photo metadata** in its upload settings; see [Images and files](../admin/assets.md#photos-and-their-metadata).
+
+The metadata is removed while a file is uploaded; photos already in the library keep theirs. To remove it from such a photo, delete it in the admin and upload it again. As long as the old asset exists, uploading the same file gives you that asset back unchanged.
+
+### Very large images
+
+An image with more than 100 megapixels (width times height) is refused with "That image has ... megapixels; this instance takes images of up to ...", and a stored image above the limit is not resized either. `MEDIA_MAX_IMAGE_PIXELS` in `.env` sets another limit, in pixels:
+
+```sh
+MEDIA_MAX_IMAGE_PIXELS=150000000
+```
+
+Resizing a large image takes a lot of memory, so raise it only as far as you need. `MEDIA_RENDER_CONCURRENCY` (default `2`) says how many images one process resizes at the same time.
 
 :::note
 In a `docker` project with Caddy or nginx in front, the web server has its own size limit, `UPLOAD_BODY_LIMIT` in `.env` (32 MB by default). Keep it a bit above `FILE_MAX_SIZE_MB`, or large uploads fail before they reach the CMS.
@@ -98,18 +140,14 @@ Your CMS comes with three presets:
 | `card` | 640 pixels wide, WebP, quality 82 |
 | `hero` | 1920 pixels wide, WebP, quality 84 |
 
-Your website asks for an image by preset name and gets back the finished file. The addresses of these files are signed with a secret (`MEDIA_SIGNING_SECRET`, or `AUTH_SECRET` when that is empty), so nobody can make your server produce arbitrary sizes. That is also why a website never builds image addresses itself: the API hands them out ready to use. See [The SDK](../website/sdk.md) and [Images and files](../admin/assets.md).
+Your website asks for an image by preset name and gets back the finished file. The addresses of these files are signed with a secret, `MEDIA_SIGNING_SECRET`, so nobody can make your server produce arbitrary sizes. Every process that serves images (the CMS, the public API and the site process) needs the same value; on your own computer a missing one is derived from `AUTH_SECRET`. That is also why a website never builds image addresses itself: the API hands them out ready to use. See [The SDK](../website/sdk.md) and [Images and files](../admin/assets.md).
 
 ### Adding or changing presets
 
-Presets are part of your product, so they live in `manablox.config.ts`, in the `media` section. The file already has one:
+Presets are part of your product, so they live in `manablox.config.ts`, in the `media` section. The file already has one; `mediaConfigFromEnv()` reads `MEDIA_SIGNING_SECRET`, `MEDIA_CACHE_PATH` and the image limits from `.env`:
 
 ```ts
-media: {
-  eager: ['thumb'],
-  signingSecret: envOptional('MEDIA_SIGNING_SECRET') ?? requireEnv('AUTH_SECRET'),
-  cachePath: envString('MEDIA_CACHE_PATH', './data/media-cache'),
-},
+media: { eager: ['thumb'], ...mediaConfigFromEnv() },
 ```
 
 To add presets and keep the three built-in ones, import `DEFAULT_MEDIA_PRESETS` and add a `presets` list:
@@ -124,8 +162,7 @@ media: {
     banner: { width: 2400, height: 800, fit: 'cover', format: 'avif', quality: 60 },
   },
   eager: ['thumb'],
-  signingSecret: envOptional('MEDIA_SIGNING_SECRET') ?? requireEnv('AUTH_SECRET'),
-  cachePath: envString('MEDIA_CACHE_PATH', './data/media-cache'),
+  ...mediaConfigFromEnv(),
 },
 ```
 3. Save. `pnpm dev` restarts by itself; with `pnpm start`, restart it. Run `pnpm typecheck` if you want to be sure the file is correct.

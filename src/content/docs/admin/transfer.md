@@ -30,7 +30,7 @@ By default an export is a full copy of the space. You can leave parts out if you
 | **Documents** | Every document in every language, drafts and published ones, with their dates and publishing schedule. |
 | **Document history** | Every saved version, so you can still roll back on the new installation. Makes the file much larger. |
 | **Asset records** | The names, alt texts and details of your images and files, but not the files themselves. |
-| **Asset files** | The actual image and file contents. Choosing these turns the export into a zip archive. |
+| **Asset files** | The actual image and file contents. Choosing these turns the export into a zip archive. On import, each file's type and size come from the file itself. |
 | **Content types** | The types built in the admin. Types a developer defined in the project's code come from the target installation's own code. |
 | **Menus** | Navigation menus and their entries. |
 | **Roles** | Custom roles and their permissions. |
@@ -45,7 +45,7 @@ By default an export is a full copy of the space. You can leave parts out if you
 Some things never travel:
 
 - **Members and accounts.** Each installation has its own people. Whoever imports the space becomes its owner; add the others again afterwards (see [Spaces and members](./spaces.md)).
-- **Secrets.** Passwords, keys and AI keys are locked with a secret that belongs to the old installation, so they could not be opened on the new one anyway. Credentials arrive as empty shells, AI providers arrive switched off, and webhooks that need a secret arrive switched off.
+- **Secrets.** Passwords, keys and AI keys are locked with a key that belongs to the old installation (its `SECRETS_KEY`), so they could not be opened on the new one anyway. Credentials arrive as empty shells, AI providers arrive switched off, and webhooks that need a secret arrive switched off. Until you fill in a credential, an incoming webhook that uses it refuses every call, even when you switch it on, an outgoing one sends nothing, and a workflow step that signs or sends its requests with it fails.
 - **API keys, the activity log, notifications, approval requests, workflow runs and webhook logs.** These belong to the installation they were made on.
 
 ## Step 1: export the space
@@ -80,6 +80,8 @@ A **JSON file** export does not contain your images and files, only their descri
 Check two things on the target installation before importing:
 
 - **The space must not exist there yet.** An import restores a space under its original identity; it does not make a copy. If the target already has this space (or one with the same technical name), the import is refused.
+- **The files must fit the target's upload rules.** Each image and file is checked like an upload on the target installation: its type must be allowed there, and it must not be larger than the largest file the installation takes. Otherwise the import is refused with "Some files in the export are too large, or of a type this instance does not accept." A developer sets these rules; see [Uploads and images](../your-project/storage-and-media.md).
+- **The export must not be too large.** A JSON file may have at most 100 MB. A zip archive may be larger, because its images and files do not count, but everything else in it has the same limit of 100 MB. For a larger space, export it in parts (see [Taking only part of a space](#taking-only-part-of-a-space)), for example without **Document history**.
 - **Content types from code must be there.** If some of your content types were defined by a developer in the project's files rather than built in the admin, the target project needs the same definitions. Otherwise the import stops with a message that a content type is missing. See [Content types in code](../your-project/content-types-in-code.md).
 
 ## Step 3: import the space
@@ -90,6 +92,8 @@ Check two things on the target installation before importing:
 4. Under **Export file**, choose the file you exported.
 5. The window shows the space's name and whether the file is an archive or JSON. Under **Restore**, untick anything you do not want, just like on the export side.
 6. Click **Import space**.
+
+When the import had to leave something out, the window lists it before it closes. An image or file that already belongs to another space on this installation is not added, for example: `Asset "team-photo" (...) already belongs to another space and was not added; a superadmin can share it with this space.` A superadmin can then share the existing asset with the new space (see [Images and files](./assets.md#sharing-an-asset-with-another-space)).
 
 The new space appears in the list right away, marked **importing**. Click it to switch to it; its **General** settings show a progress bar and the step it is on, for example "Documents, batch 3". Its pages open once the import has finished; until then it takes no edits (saving answers "This space is still importing"), and the website and workflows do not see it: the public API answers 404 for it. You are its owner.
 
@@ -102,12 +106,14 @@ A large import runs in many small steps, and each finished step stays saved. If 
 
 An import that shows no progress for ten minutes, for example because the server restarted in the middle, is treated as interrupted: the section says "No progress for a while" and offers **Resume import** too. If the installation could not keep a copy of the file, the section says so, and only **Delete space** is left.
 
+An import that was started before the installation was updated may not resume afterwards: **Resume import** then says "That import cannot be resumed - delete the space and import again." Do just that. To avoid it, let imports finish before an update (see [Updating](../going-live/updating.md#before-you-update)).
+
 ## Step 4: after the import
 
 Go through this short checklist on the new installation:
 
 1. **Open a few pages** in **Content** and check texts and images. Published pages are published again automatically, keeping their original publishing dates.
-2. **Fill in credentials.** Under **Settings > Credentials**, open each credential and enter its secret again.
+2. **Fill in credentials.** Under **Settings > Credentials**, open each credential and enter its secret again. Incoming webhooks and workflow steps that use a credential do not work until it has its secret.
 3. **Switch webhooks back on.** Under **Webhooks**, check each webhook, pick its credential if needed, and switch it on (see [Webhooks](./webhooks.md)).
 4. **Enter AI keys.** Under **Settings > AI**, add the API keys and switch the providers on (see [AI](./ai.md)).
 5. **Check workflows.** Under **Workflows**, look at each one before relying on it. Workflows keep the on/off state they had, so a workflow that sends mail may already be switched on.

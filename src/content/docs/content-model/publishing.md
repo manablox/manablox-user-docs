@@ -97,7 +97,7 @@ Each translation of a document has its own history; see [Languages and translati
 
 ## When two people edit the same document
 
-The admin notices when someone else saves the document you have open. You then see a note such as "Anna saved this document just now; saving your version would be refused." If you try to save anyway, Manablox refuses, so nobody's work is silently overwritten. The message says "Someone else saved this document while you were editing" and shows both version numbers.
+The admin notices when someone else saves the document you have open. You then see a note such as "anna@example.com saved this document just now; saving your version would be refused." (or "Someone saved ..." when your role may not see the space's members). If you try to save anyway, Manablox refuses, so nobody's work is silently overwritten. The message says "Someone else saved this document while you were editing" and shows both version numbers.
 
 Click **Discard my changes and reload** to load the other person's version. If you need your own changes, copy them somewhere first, reload, and add them again.
 

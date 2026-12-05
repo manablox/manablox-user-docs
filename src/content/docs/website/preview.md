@@ -139,3 +139,7 @@ const draft = await preview.byPermalink('/about', {
 - `apiKey` is a key from `Settings > API keys`. Restrict it to the one space and to reading content and assets, see [API keys](../admin/api-keys.md). Keep it in an environment variable, never in code that reaches the browser.
 - `spaceId` is the id of the space. The public API shows it: open `http://localhost:3100/` and copy the value of `space`.
 - The preview client always uses GraphQL and never caches, so pass the fields you need as `selection`, see [GraphQL](./graphql.md).
+
+The management API answers drafts only to a key (or a signed-in person) with rights in that space, and only for the content types the key may read. A request without a key gets the published content alone, and asking for drafts without one is refused with 401. Every request names its space: the preview client sends `spaceId` along for you, and a request for another space is refused. Answers that depend on the key are marked as private, so a cache between your server and the CMS does not keep them.
+
+Images and files that no published document uses arrive with links that work for a few hours. Fetch the page again for fresh links; do not store these links.

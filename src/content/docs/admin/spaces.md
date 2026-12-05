@@ -164,7 +164,7 @@ This card is open when the page loads. It holds:
 | Field | What it is |
 | --- | --- |
 | Name | The space's name everywhere in the admin. Can be changed at any time |
-| Website address | The address of the website that shows this space. In the **New space** dialog it is called **Frontend URL**. Leave it empty for a [space without a website](#a-space-without-a-website) |
+| Website address | The address of the website that shows this space. In the **New space** dialog it is called **Frontend URL**. It starts with `http://` or `https://`; anything else is refused with "The site address must start with http:// or https://." Leave it empty for a [space without a website](#a-space-without-a-website) |
 | Technical name | Shown for reference only. It cannot be changed |
 
 Change what you need and click **Save changes**. You should see the message "Name and address saved".
@@ -222,7 +222,9 @@ On the command line, leave out `--url` in `manablox space create`. For the first
 
 You should see the message "Member added" (or how many were added). The people you added get a notification about it.
 
-The list only shows people who already have an account. To bring in someone new, click **Invite** next to **Add members** and send them an invitation by email; see [Invitations](./invitations.md). Open invitations are listed under **Invitations**, below the members.
+The search only finds people who already have an account and already belong to a space where you may add and remove members. Administrators of the installation find every account, except with an API key restricted to spaces or permissions. To bring in someone else, click **Invite** next to **Add members** and send them an invitation by email; see [Invitations](./invitations.md). Open invitations are listed under **Invitations**, below the members.
+
+You can only give a role whose permissions you all hold yourself, and only owners give the **Owner** role; see [Handing out rights](./users-and-roles.md#handing-out-rights).
 
 ### Changing a role or removing someone
 
@@ -230,6 +232,8 @@ The list only shows people who already have an account. To bring in someone new,
 - To remove a member, click the trash button on their row and confirm with **Remove member**. They lose access to this space; their account and their other spaces are untouched.
 
 A space always keeps at least one owner. Removing or demoting the last owner is refused with "A space needs at least one owner - promote someone else first."
+
+Changing a role or removing someone needs every permission of the role they have and, for a change, of the new role too. Only owners can change or remove an owner, and your own role can only go down. See [Handing out rights](./users-and-roles.md#handing-out-rights).
 
 ### The built-in roles
 

@@ -30,7 +30,7 @@ It writes a new folder named after the date and time, for example `backups/2026-
 The script keeps the 14 newest backup folders and deletes older ones, so the disk does not fill up. The CMS keeps running while it works.
 
 :::caution
-The backup does not contain `.env`. Keep a copy of it somewhere safe, for example in a password manager. `AUTH_SECRET` in it encrypts the secrets the CMS stores, such as AI provider keys and credentials. If you restore a backup with a different `AUTH_SECRET`, everyone has to sign in again and those stored secrets cannot be read any more; you would have to enter them again.
+The backup does not contain `.env`. Keep a copy of it somewhere safe, for example in a password manager. `SECRETS_KEY` in it encrypts the secrets the CMS stores, such as credentials, single sign-on keys and AI provider keys. If you restore a backup with a different `SECRETS_KEY`, those stored secrets cannot be read; you would have to enter them again. With a different `AUTH_SECRET`, everyone has to sign in again.
 :::
 
 ### A local project with SQLite

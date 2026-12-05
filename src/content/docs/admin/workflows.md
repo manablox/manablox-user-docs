@@ -119,7 +119,7 @@ The palette groups the built-in actions:
 | **Reshape data** | Builds a new piece of data out of what earlier nodes produced. |
 | **Read a website** | Fetches a web page (and optionally the pages it links to) and hands over its text. |
 | **Write or draw something** | Asks an AI model for text, a whole document or a picture. Only with the AI plugin, and needs an [AI](./ai.md) provider. |
-| **Create a document**, **Update a document** | Writes a document from what the workflow has, for example an AI text. |
+| **Create a document**, **Update a document** | Writes a document from what the workflow has, for example an AI text. With **Publish it straight away** it publishes the document too; see [Workflows that publish](#workflows-that-publish). |
 | **Send from a mail account**, **Send with Gmail** | Sends mail through a mail account you stored, instead of the CMS's own mail setup. |
 
 And these steer the run, under "Decide, repeat and wait":
@@ -236,6 +236,16 @@ The newest 200 finished runs of each workflow are kept; older ones are removed e
 - Change a workflow by opening it, editing, and clicking **Save draft**, then **Publish**. Runs that already happened are not changed, and runs under way finish on the version they started on.
 - **Delete** at the top right deletes the workflow and its run history, after asking. Mails it already sent are not undone.
 
+### Workflows that publish
+
+**Create a document** and **Update a document** have a switch **Publish it straight away**. A workflow with such a step can only be saved, published, restored, copied or imported by someone who may publish that document type. If the step takes its type from the run instead of naming one, that person needs the right to publish every type. Otherwise saving says, for example, "The node "New article" publishes documents you may not publish. Switch off "Publish it straight away", or ask someone who may publish them to save this workflow." This is checked when the workflow is saved, not each time it runs.
+
+For a type that needs approval (see [Notifications and approvals](./notifications.md)), the step does not publish: it sends the document for approval, and a reviewer decides.
+
+### Sending mail from a workflow
+
+**Send from a mail account** and **Send with Gmail** have a **From** field. Leave it empty to use the address stored in the credential, or give an address in one of two forms: `news@example.com`, or `Example News <news@example.com>`. Anything else stops the step with the message `"..." is not an address to send from: give one as name@example.com or Name <name@example.com>.`, which names the address you gave.
+
 A workflow marked **code** was set up by a developer in the project's files. You can switch it on and off, but not edit it; **Clone** makes an editable copy. See [Workflows and webhooks in code](../your-project/resources-in-code.md).
 
 ## Credentials: passwords for other services
@@ -244,6 +254,26 @@ Nodes that talk to other services (**Call an API**, **Send from a mail account**
 
 A credential is stored encrypted. Once saved, nobody can read it back in the admin, and it is never written into the run records. If you need to change it, type the new value over it.
 
+When you add a credential, pick its **Kind**. Some kinds have a special use:
+
+| Kind | What it holds |
+| --- | --- |
+| **Mail account** | The **SMTP URL** of a mail server, such as `smtps://user:password@smtp.example.com:465`, and a **From address**. Only `smtp://` and `smtps://` work, with nothing after the port. Anything else is refused with "Give the server as smtp://user:password@host:port or smtps://..., without anything after the port." If a mail step fails with that message, open the credential and enter the URL again in that form. |
+| **Signing secret** | One secret both sides know, used to sign requests. See below. |
+| **Request headers** | Any number of headers, each with a secret value, for example `Authorization` or `X-Api-Key`. When you edit it, the names are shown with empty values: leave a value empty to keep it, or remove the row to drop the header. |
+
+### Secrets of a Call an API step
+
+A **Call an API** step has three credential fields:
+
+- **Credential** proves who is calling: an API key, a token, a username and password, or a **Request headers** credential.
+- **Request headers** (optional) takes a credential of the kind **Request headers**, for secret headers the call needs besides the **Credential**, for example an `X-Api-Key` next to a token. Its headers are sent with every request; where both set the same header, the **Credential** wins. A request headers credential with an empty value fails the step with "The request headers credential "{name}" holds no headers yet; fill it in under credentials." instead of sending without it.
+- **Signing secret** (optional) takes a credential of the kind **Signing secret**. The step then signs the body it sends as `x-manablox-signature`, the way a [webhook](./webhooks.md) is signed, so the other system can check that the call came from you. A signing credential whose secret is empty fails the step with "The signing credential "{name}" holds no secret yet; fill it in under credentials." (with the credential's name) instead of sending the request unsigned. This happens, for example, after [moving a space](./transfer.md), because secrets do not travel.
+
+The **Headers** of the step itself are for values that are not secret. A header whose name sounds like a secret (`Cookie`, or a name with auth, token, secret, key, password, session or signature in it) cannot have a written-out value there: saving says "A header that carries a secret goes into a "Request headers" credential, not into the settings." Put it into a **Request headers** credential and pick that under **Request headers**. A value that only takes something from the run, such as `{{trigger.token}}`, is allowed.
+
+A step that still keeps a secret in its own settings stops with "This node keeps a secret in its settings from before credentials held it; run `manablox secrets rotate` to move it into a credential." That command is a job for whoever runs the installation; see [Encrypting stored secrets again](../going-live/updating.md#encrypting-stored-secrets-again).
+
 ## Safety
 
-A workflow is built in the browser, not reviewed by a developer, so Manablox is careful with it. Nodes cannot reach addresses inside your own network (like `localhost` or a company server), and each run, each answer and each website crawl has a size and time limit. If a node really needs to reach an internal system, that is a decision for your developer, who can allow it with `NET_ALLOW_PRIVATE_NETWORK=true` in the project's `.env` (see [The .env file](../your-project/environment.md#ai-and-workflows)).
+A workflow is built in the browser, not reviewed by a developer, so Manablox is careful with it. Nodes cannot reach addresses inside your own network (like `localhost` or a company server), and each run, each answer and each website crawl has a size and time limit. If a node really needs to reach an internal system, that is a decision for your developer, who can allow it with `NET_ALLOW_PRIVATE_NETWORK=true` in the project's `.env`, or better only the hosts it needs with `NET_ALLOWED_HOSTS` (see [The .env file](../your-project/environment.md#ai-and-workflows)).

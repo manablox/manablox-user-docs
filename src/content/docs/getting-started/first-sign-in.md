@@ -9,9 +9,11 @@ Before you start, `pnpm dev` must be running in a terminal, as at the end of [Cr
 
 ## Open the admin
 
-Open `http://localhost:3000` in your browser.
+Open the setup link that `manablox create` printed at the end, `http://localhost:3000/install?token=...`, in your browser.
 
 You should see a page with "Welcome to your instance." on one side and the heading "Create the administrator" on the other. The side panel lists the steps of the assistant: Administrator, First space, Site design and Ready. Site design only comes up when the space is a designed site.
+
+The setup link carries the **setup token**, a random password from your project's `.env` file (`SETUP_TOKEN`). Only someone who has it can create the first account, so nobody else can take over a fresh CMS. If you open `http://localhost:3000` without the link, you get the same page with one more field, **Setup token**: open `.env` in your project folder, copy the value after `SETUP_TOKEN=` and paste it there.
 
 If the browser says it cannot reach the page, check the terminal where `pnpm dev` runs. It must still be running and show no error. If you see a normal "Sign in" page instead, somebody already created the first account on this CMS; sign in with that account.
 
@@ -27,10 +29,12 @@ Fill in the form:
 
 Click **Create account**.
 
-This account is special: it becomes the **superadmin** of the CMS, which means it may do everything, in every space. It is also the only account that can be created this way. As soon as it exists, the setup assistant closes for good; everybody else gets an account from you later, under `Settings > Users`. See [Users and roles](../admin/users-and-roles.md).
+This account is special: it becomes the **superadmin** of the CMS, which means it may do everything, in every space. It is also the only account that can be created this way. As soon as it exists, the setup assistant closes for good and the setup token has no use; everybody else gets an account from you later, under `Settings > Users`. See [Users and roles](../admin/users-and-roles.md).
+
+If you see "The setup token is missing or wrong.", the token in the address or in the **Setup token** field does not match `SETUP_TOKEN` in `.env`. Copy it again from `.env`, without spaces, and try once more.
 
 :::caution
-Anyone who opens a fresh CMS first can become its superadmin. That is harmless on your own computer, but on a server, create this account right after the first start.
+Whoever has the setup token can become the superadmin of a fresh CMS. Keep `.env` private, and on a server create this account right after the first start.
 :::
 
 ## Step 2: add your first space

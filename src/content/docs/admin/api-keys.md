@@ -59,11 +59,25 @@ When a program no longer needs its key, or a key may have fallen into the wrong 
 1. In **Settings > API keys**, click **Revoke** on the key's row.
 2. Confirm with **Revoke key**.
 
-Every program using that key stops working immediately. A revoked key is deleted and cannot be switched on again; issue a new one if needed.
+Every program using that key stops working immediately: its requests are refused, and a live connection opened with the key is closed. A revoked key is deleted and cannot be switched on again; issue a new one if needed.
+
+A request with a key that is unknown or revoked is always refused, even when the browser that sends it is signed in to the admin. Such requests show up in the activity log, at most once a minute per address.
 
 :::tip
 Issue one key per program. Then you can revoke one without breaking the others, and the name tells you which program it belongs to.
 :::
+
+## What a key can never do
+
+Some things need a person who signed in to the admin, whatever the key may do otherwise. A key cannot:
+
+- list, issue or revoke API keys,
+- change a profile or a password,
+- switch push notifications on or off for a browser.
+
+A program that tries gets "An API key cannot do that; sign in instead."
+
+A key of an administrator of the installation that is restricted to spaces or permissions does not count as an administrator's key: it cannot do what only administrators may do, such as importing a space. Leave both restrictions open for a key that needs that, and keep such a key especially safe.
 
 ## Good to know
 

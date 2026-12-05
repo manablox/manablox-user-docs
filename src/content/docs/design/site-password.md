@@ -19,7 +19,7 @@ To open the site again, click **Remove password** and confirm.
 
 ## What visitors see
 
-Every address of the site shows a plain page titled "Password required" with one field. After the right password the visitor lands on the page they asked for, and the browser remembers it for 30 days. After too many wrong tries from one place, the page asks them to wait a few minutes.
+Every address of the site shows a plain page titled "Password required" with one field. After the right password the visitor lands on the page they asked for, and the browser remembers it for 30 days. It forgets it earlier when the installation's `SITE_SECRET` changes: then every visitor enters the password again. After too many wrong tries from one place, the page asks them to wait a few minutes.
 
 Preview links you [share](./publishing.md) still work without the password, so you can still show drafts.
 

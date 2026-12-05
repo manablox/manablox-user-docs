@@ -41,14 +41,33 @@ Uploading the very same file a second time does not create a copy. Manablox noti
 
 ### When an upload is refused
 
-A red line under the toolbar starts with "Not uploaded" and says why. The two usual reasons are:
+A red line under the toolbar starts with "Not uploaded" and says why. The usual reasons are:
 
-- The file is too large for this space.
-- The space does not accept this kind of file.
+- The file is too large for this space: "That file is larger than this space accepts."
+- The space does not accept this kind of file: "That file type is not allowed in this space."
+- A picture has more pixels than the installation takes, 100 megapixels unless your developer set another limit (12,000 x 9,000 pixels are 108 megapixels): "That image has 108 megapixels; this instance takes images of up to 100." Make the picture smaller in an image program and upload it again.
 
-Manablox looks at what a file really contains, not only at its name, so renaming `virus.exe` to `photo.jpg` does not get it in.
+Manablox looks at what a file really contains, not only at its name, so renaming `virus.exe` to `photo.jpg` does not get it in. The file type Manablox stores is the one it found in the content.
 
 An admin decides what a space accepts under **Settings > General**: click the **Uploads** card to open it, set the **Allowed file types** and the **Largest file (MB)**, and click **Save limits**. Leaving them empty follows the limits of the whole installation. A space can only be stricter than the installation, never looser. The installation-wide limits are set by a developer; see [Uploads and images](../your-project/storage-and-media.md).
+
+### Web pages, scripts and SVG
+
+A family of types such as `image/` takes every type in it. Web pages (HTML and XHTML), XML, JavaScript and CSS are different: a space takes them only when its allowed types name them exactly, for example `text/html`, and the installation allows them too. The hint under **Allowed file types** says so as well. By default the installation does not allow them, so such an upload is refused.
+
+SVG pictures are allowed like other images.
+
+## Photos and their metadata
+
+Photos from a phone or camera usually carry hidden details: the camera, the date and often the place where the photo was taken. Manablox removes them from uploaded JPEG, PNG, WebP and TIFF images, so the place where someone lives does not end up on the website. The picture itself stays the same: it is turned upright the way the camera meant it, and its colours are kept.
+
+When a space needs these details, for example a photo archive that shows the camera data, an admin can keep them:
+
+1. Go to **Settings > General** and click the **Uploads** card.
+2. Switch on **Keep photo metadata**.
+3. Click **Save limits**.
+
+The switch applies to uploads from then on. A photo already in the library stays as it was uploaded. To strip one that still carries its details, delete it and upload it again with the switch off. Uploading it again without deleting it gives you the existing asset back, details included.
 
 ## Name and alt text
 
@@ -127,6 +146,8 @@ Normally a file is visible on the website as soon as a published document uses i
 
 Outside the window, the public website does not serve the file, even if a published document still points at it. Inside the admin you always see it.
 
+A file that is hidden from the website, because no published document uses it or because its window is closed, opens only for people signed in with a role that may see assets in one of its spaces, and for programs with such an [API key](./api-keys.md). Anyone else who opens its address gets "not found", even with a link copied from the admin. The [website designer](../design/index.md) shows such pictures on its canvas all the same; a preview server gets links for them that work for a few hours.
+
 ## Sharing an asset with another space
 
 If you are a member of several spaces, the details panel has a **Spaces** section with one chip per space. Tick another space and click **Save spaces**: the same file now appears in that library too. It is one asset, so its name, alt text and edits are the same everywhere.
@@ -154,7 +175,11 @@ If your space has an AI provider set up, **Generate an image** and **Generate a 
 
 ## Copying a link
 
-**Copy URL** in the details panel copies the address of the original file, and **Open** shows it in a new browser tab. This is handy to send a file to a colleague. For a website, let the developer use the ready-made sizes instead.
+**Copy URL** in the details panel copies the address of the original file, and **Open** opens it in a new browser tab. This is handy to send a file to a colleague. For a website, let the developer use the ready-made sizes instead.
+
+Pictures, videos, audio files and PDFs show in the browser. Every other file, SVG pictures and text files included, downloads instead. On a web page, an SVG in an image still shows as usual.
+
+A file the website does not show yet opens only for people who may see it in the admin (see [Availability](#availability)).
 
 ## Deleting
 

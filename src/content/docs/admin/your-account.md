@@ -24,7 +24,20 @@ Change what you need and click **Save**. You should see the message "Profile sav
 
 If the new email is already used by another account, the admin says so under the field and nothing is saved.
 
-When your installation can send mail, a new email address needs confirming first. After **Save** you see a message that a link was sent to the new address, and you keep signing in with the old one. Open the mail "Confirm your email address" and click the link: the page says the address is confirmed, and from then on you sign in with the new one. The link works once and for a day. If it expired, change the address again to get a new one.
+### Changing your email address
+
+Your email address is how you sign in, so changing it needs proof that it is really you:
+
+- As soon as you type a new address, a **Current password** field appears below it. Type your password, then click **Save**.
+- An account that signs in only with [single sign-on](./single-sign-on.md) has no password. It shows a note instead: sign out and in again, then change the address within five minutes. If more time has passed, saving shows "Sign out and in again to confirm it is you, then change the address within five minutes."
+
+When your installation can send mail, a new email address needs confirming first. After **Save** you see the message "Saved - open the link we sent to" and the new address, and you keep signing in with the old one. Open the mail "Confirm your email address" and click the link: the page says the address is confirmed, and from then on you sign in with the new one. The link works once and for a day. If it expired, change the address again to get a new one. A confirmation link also stops working when the account's address changed in the meantime, or after the change was undone (see below). Without mail, the new address applies at once.
+
+### If someone else changed your address
+
+When the change takes effect, the old address gets a mail "The email address of your Manablox account was changed". This mail goes out first: if it cannot be sent, the address is not changed. If you did not make the change, open the link in that mail. It puts your old address back, marks it confirmed and signs the account out on every device, this browser included. The page then offers **Choose a new password**: do that, because whoever changed the address may know your password.
+
+The link works once and for seven days. If the old address has been taken by another account in the meantime, the account is still signed out everywhere, but the address cannot come back; ask an administrator.
 
 ## Two-factor authentication
 
@@ -118,6 +131,10 @@ Click the **Sign out** button at the very bottom right of the sidebar, next to t
 
 If you think someone else is using your account, ask an administrator to sign you out everywhere and to set a new password; see [Users and roles](./users-and-roles.md).
 
+## Only when you are signed in
+
+Your profile, your password, your API keys and the browsers that get push notifications are changed in the admin, signed in. An [API key](./api-keys.md) cannot change any of them: it cannot even list, issue or revoke API keys.
+
 ## What only an administrator can change
 
-You cannot change your own role or your memberships in spaces. An owner or admin of a space changes your role there ([Spaces and members](./spaces.md)); an administrator of the installation manages accounts ([Users and roles](./users-and-roles.md)).
+You cannot raise your own role or change your memberships in spaces. An owner or admin of a space changes your role there ([Spaces and members](./spaces.md)); an administrator of the installation manages accounts ([Users and roles](./users-and-roles.md)).
